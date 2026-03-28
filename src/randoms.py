@@ -1,5 +1,6 @@
 """ 乱数生成関数群
 """
+from math import sqrt, log, cos, pi
 
 def mt_uniform(low: float, high: float, length: int, seed: int):
     """ メルセンヌ・ツイスタで一様乱数を生成する関数
@@ -69,3 +70,23 @@ def mt_uniform(low: float, high: float, length: int, seed: int):
         results.append(low + (high -low) * r) # スケーリング
 
     return results
+
+def bm_norm(mu:float, sigma: float, length: int, seed: int):
+    """ Box-Muller 法による正規乱数生成関数
+    """
+    u1_list = mt_uniform(0,1,length,seed)
+    u2_list = mt_uniform(0,1,length,seed+1) # 別のseed で独立な系列に
+
+    results = []
+    for i in range(length):
+        u1 = u1_list[i]
+        u2 = u2_list[i]
+
+        # 変換
+        z = sqrt(-2 * log(u1)) * cos(2 * pi * u2)
+
+        # スケーリング
+        results.append(mu + sigma*z)
+
+    return results
+

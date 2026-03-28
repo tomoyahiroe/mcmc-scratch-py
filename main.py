@@ -2,7 +2,7 @@ import src.randoms as rv
 import matplotlib.pyplot as plt
 
 def main():
-    rv_uni = rv.mt_uniform(0, 1, 10000, 329)
+    rv_uni = rv.bm_norm(0, 1, 10000, 329)
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 

@@ -1,25 +1,25 @@
 import src.randoms as rv
+import src.importance_sampling as impsamp
 import matplotlib.pyplot as plt
+from math import exp
+
 
 def main():
-    rv_uni = rv.bm_norm(0, 1, 10000, 329)
+    def g(x):
+        return x ** 2
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    def f(x):
+        return 1 / 2 * exp(-abs(x))
 
-    # 時系列プロット
-    axes[0].plot(rv_uni, markersize=1)
-    axes[0].set_title("Time Series")
-    axes[0].set_xlabel("index")
-    axes[0].set_ylabel("value")
+    egx = impsamp.calc_expectation_importance_sampling(g, f, 0, 4, 10000, 3)
+    print(egx)
 
-    # ヒストグラム
-    axes[1].hist(rv_uni, bins=50)
-    axes[1].set_title("Histogram")
-    axes[1].set_xlabel("value")
-    axes[1].set_ylabel("frequency")
+    f_samples = impsamp.sir(f, 0, 1, 1000, 10000, 2026)
+    print(f_samples)
 
-    plt.tight_layout()
+    plt.hist(f_samples, bins=50)
     plt.show()
+    
 
 
 if __name__ == "__main__":

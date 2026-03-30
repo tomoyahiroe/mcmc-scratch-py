@@ -1,4 +1,4 @@
-import src.randoms as rv
+import modules.randoms as rv
 from math import pi, sqrt, exp
 from typing import Callable
 
@@ -26,17 +26,16 @@ def calc_expectation_importance_sampling(
 
     return sum([g_list[i] * weight[i] for i in range(n)]) / n
 
+
 def _h(x, mu, sigma):
-    return (1 / (sqrt(2 * pi) * sigma)) * exp(-((x - mu) ** 2 / (2 * sigma ** 2)))
+    return (1 / (sqrt(2 * pi) * sigma)) * exp(-((x - mu) ** 2 / (2 * sigma**2)))
 
 
-def _calc_weight(
-        z_list, f: Callable, mu: float, sigma: float, n: int
-            ):
-
+def _calc_weight(z_list, f: Callable, mu: float, sigma: float, n: int):
     weight_f = [f(z) for z in z_list]
     weight_h = [_h(z, mu, sigma) for z in z_list]
     return [weight_f[i] / weight_h[i] for i in range(n)]
+
 
 def sir(f, mu, sigma, n_proposal, n_resample, seed):
     """
@@ -68,9 +67,10 @@ def sir(f, mu, sigma, n_proposal, n_resample, seed):
 
     return resampled
 
+
 def _weighted_resample(samples, weights, m, seed):
     """
-    weights を確立とみなして samples から m 個を復元抽出sる
+    weights を確率とみなして samples から m 個を復元抽出する
     """
     # 累積分布を作る
     cumulative = []
@@ -78,7 +78,7 @@ def _weighted_resample(samples, weights, m, seed):
     for w in weights:
         s = s + w
         cumulative.append(s)
-    
+
     # m 個の一様乱数で復元抽出
     u_list = rv.mt_uniform(0, 1, m, seed + 100)
 
@@ -91,6 +91,3 @@ def _weighted_resample(samples, weights, m, seed):
                 break
 
     return result
-
-
-

@@ -1,12 +1,12 @@
-import src.randoms as rv
-import src.importance_sampling as impsamp
+import modules.randoms as rv
+import modules.importance_sampling as impsamp
 import matplotlib.pyplot as plt
 from math import exp
 
 
 def main():
     def g(x):
-        return x ** 2
+        return x**2
 
     def f(x):
         return 1 / 2 * exp(-abs(x))
@@ -19,7 +19,6 @@ def main():
 
     plt.hist(f_samples, bins=50)
     plt.show()
-    
 
 
 if __name__ == "__main__":

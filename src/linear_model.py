@@ -3,12 +3,13 @@
 """
 
 from typeguard import typechecked
-from jaxtyping import Float, Int
+from jaxtyping import Float
 from dataclasses import dataclass
 import numpy as np
 import matplotlib.pyplot as plt
 import tensorflow_probability as tfp
 import time
+from bokeh.plotting import figure, show
 # import modules.randoms as rv
 
 
@@ -16,6 +17,7 @@ def main():
     rs = np.random.RandomState(20260402)
     tfd = tfp.distributions
     (X, Y) = data_gen(rs)
+    K = X.shape[1]  # number of variables
     n_data = len(Y)
     prior = Prior(b0=np.zeros((3, 1)), B0=np.diag(np.full(3, 100)), nu0=2, sigma0_2=1)
 
@@ -26,18 +28,18 @@ def main():
     post_beta = np.empty((n_burnin + n_keep, *prior.b0.shape))
     post_sigma2 = np.empty((n_burnin + n_keep, 1))
 
+    # frequently used matrices
+    B0_inv = np.linalg.inv(prior.B0)
+    B0_inv_b0 = B0_inv @ prior.b0
+
     # initial state
     sigma2 = 1
 
     for mc in range(n_burnin + n_keep):
         # sampling beta
-        cov = np.linalg.inv(
-            (1 / sigma2) * X.T @ X + np.linalg.inv(prior.B0)
-        )
-        mean = cov @ (
-            (1 / sigma2) * X.T @ Y + np.linalg.inv(prior.B0) @ prior.b0
-        )
-        beta = np.random.multivariate_normal(mean.reshape(3,), cov, 1).T.reshape(3,1)
+        cov = np.linalg.inv((1 / sigma2) * X.T @ X + B0_inv)
+        mean = cov @ ((1 / sigma2) * X.T @ Y + B0_inv_b0)
+        beta = np.random.multivariate_normal(mean.flatten(), cov, 1).T.reshape(K, 1)
         post_beta[mc] = beta
 
         # sampling sigma
@@ -51,7 +53,13 @@ def main():
     print(f"posterior mean (beta): {post_beta.mean(axis=0)}")
     print(f"posterior mean (sigma2): {post_sigma2.mean()}")
 
+    s2_flat = post_sigma2.flatten()
+    p = figure(title="Trace Plot", x_axis_label="Iteration", y_axis_label="Value")
+    p.line(np.arange(len(s2_flat)).tolist(), s2_flat, color="navy", alpha=0.5)
+    show(p)
 
+
+@typechecked
 @dataclass
 class Prior:
     """
@@ -66,14 +74,15 @@ class Prior:
         sigma0_2: σ-2 の尺度パラメータの一部
     """
 
-    b0: Float[np.ndarray, "3 1"]
-    B0: Float[np.ndarray, "3 3"]
+    b0: Float[np.ndarray, "K 1"]
+    B0: Float[np.ndarray, "K K"]
     nu0: float
     sigma0_2: float
 
 
-
-def data_gen(rs: np.random.RandomState):
+def data_gen(
+    rs: np.random.RandomState,
+) -> tuple[Float[np.ndarray, "N K"], Float[np.ndarray, "N 1"]]:
     # 時系列データを生成（自己相関なし）
     year = 300
     month = 12
@@ -81,7 +90,10 @@ def data_gen(rs: np.random.RandomState):
     season_coef = [1, 1, 1, 2, 1.4, 1, 1, 1, 1, 1, 1.1, 1.5]  # 季節性を生み出す配列
     # 生成した n 個の正規乱数に季節性を掛ける
     X_ad = np.array(
-        [z * season_coef[int(i % len(season_coef))] for i, z in enumerate(rs.normal(0, 1, n))]
+        [
+            z * season_coef[int(i % len(season_coef))]
+            for i, z in enumerate(rs.normal(0, 1, n))
+        ]
     )
     X_ad2 = X_ad**2
     one = np.ones(n)
@@ -89,7 +101,7 @@ def data_gen(rs: np.random.RandomState):
     epsilon = rs.normal(0, 1, n)
     true_beta = [10000, 3.3, -0.0013]
     Y = np.dot(X, true_beta) + epsilon
-    Y = Y.reshape(n,1)
+    Y = Y.reshape(n, 1)
     return (X, Y)
 
 
